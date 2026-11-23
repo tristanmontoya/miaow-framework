@@ -51,6 +51,7 @@ brew<span class="w"> </span>install<span class="w"> </span>cmake<span class="w">
 </section>
 <section id="repository-development-build">
 <h2>Repository development build<a class="headerlink" href="#repository-development-build" title="Link to this heading">¶</a></h2>
+<p>CI checks C and C++ formatting with clang-format 15. Run <code class="docutils literal notranslate"><span class="pre">scripts/format.sh</span> <span class="pre">--check</span></code> locally, or <code class="docutils literal notranslate"><span class="pre">scripts/format.sh</span></code> to apply formatting. The script uses <code class="docutils literal notranslate"><span class="pre">clang-format-15</span></code> by default. Set <code class="docutils literal notranslate"><span class="pre">CLANG_FORMAT</span></code> to the path of your clang-format 15 executable if it has a different name.</p>
 <p>The repository can be configured and built with the following commands:</p>
 <div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>cmake<span class="w"> </span>-S<span class="w"> </span>.<span class="w"> </span>-B<span class="w"> </span>build
 cmake<span class="w"> </span>--build<span class="w"> </span>build
@@ -80,7 +81,7 @@ cmake<span class="w"> </span>--build<span class="w"> </span>build
 </section>
 <section id="regression-tests">
 <h2>Regression tests<a class="headerlink" href="#regression-tests" title="Link to this heading">¶</a></h2>
-<p>CI runs the simulation-unit lifecycle cases and the regression tests for the default examples on every push and pull request. To run the same suite locally:</p>
+<p>CI runs the simulation-unit lifecycle cases and the regression tests for the default examples when a pull request is opened, reopened, or updated, and on pushes to <code class="docutils literal notranslate"><span class="pre">main</span></code>. To run the same suite locally:</p>
 <div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>cmake<span class="w"> </span>-S<span class="w"> </span>.<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span>-DBUILD_TESTING<span class="o">=</span>ON<span class="w"> </span>-DBUILD_EXAMPLES<span class="o">=</span>OFF
 cmake<span class="w"> </span>--build<span class="w"> </span>build
 ctest<span class="w"> </span>--test-dir<span class="w"> </span>build<span class="w"> </span>-L<span class="w"> </span>regression<span class="w"> </span>--output-on-failure
