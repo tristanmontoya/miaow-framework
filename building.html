@@ -51,21 +51,26 @@ brew<span class="w"> </span>install<span class="w"> </span>cmake<span class="w">
 </section>
 <section id="repository-development-build">
 <h2>Repository development build<a class="headerlink" href="#repository-development-build" title="Link to this heading">¶</a></h2>
-<p>CI checks C and C++ formatting with clang-format 15. Run <code class="docutils literal notranslate"><span class="pre">scripts/format.sh</span> <span class="pre">--check</span></code> locally, or <code class="docutils literal notranslate"><span class="pre">scripts/format.sh</span></code> to apply formatting. The script uses <code class="docutils literal notranslate"><span class="pre">clang-format-15</span></code> by default. Set <code class="docutils literal notranslate"><span class="pre">CLANG_FORMAT</span></code> to the path of your clang-format 15 executable if it has a different name.</p>
 <p>The repository can be configured and built with the following commands:</p>
 <div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>cmake<span class="w"> </span>-S<span class="w"> </span>.<span class="w"> </span>-B<span class="w"> </span>build
 cmake<span class="w"> </span>--build<span class="w"> </span>build
+</pre></div>
+</div>
+<p>The project’s CI checks C and C++ formatting with clang-format 15. Run <code class="docutils literal notranslate"><span class="pre">scripts/format.sh</span> <span class="pre">--check</span></code> locally, or <code class="docutils literal notranslate"><span class="pre">scripts/format.sh</span></code> to apply formatting. The script uses <code class="docutils literal notranslate"><span class="pre">clang-format-15</span></code> by default. Set <code class="docutils literal notranslate"><span class="pre">CLANG_FORMAT</span></code> to the path of your clang-format 15 executable if it has a different name.</p>
+<p>CI also uses clang-tidy 23.1.4 to check for dangling views such as <code class="docutils literal notranslate"><span class="pre">std::string_view</span></code> and <code class="docutils literal notranslate"><span class="pre">std::span</span></code>, use after move, unnamed RAII objects such as lock guards that release immediately, and ineffective moves. To run the same checks from the repository root after building:</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>run-clang-tidy.py<span class="w"> </span>-p<span class="w"> </span>build<span class="w"> </span>-header-filter<span class="o">=</span><span class="s2">"^</span><span class="nv">$PWD</span><span class="s2">/(include/miaow|src/|examples/|tests/)"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="s2">"^</span><span class="nv">$PWD</span><span class="s2">/(src|examples|tests)/.*\.cpp</span>$<span class="s2">"</span>
 </pre></div>
 </div>
 <p>Standalone single-configuration builds default to <code class="docutils literal notranslate"><span class="pre">Release</span></code>. Select another build type with, for example, <code class="docutils literal notranslate"><span class="pre">-DCMAKE_BUILD_TYPE=Debug</span></code>; existing non-empty cached choices are preserved. The default CMake preset also selects <code class="docutils literal notranslate"><span class="pre">Release</span></code>. With a multi-configuration generator, select the configuration when building, for example with <code class="docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">--build</span> <span class="pre">build</span> <span class="pre">--config</span> <span class="pre">Release</span></code>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">CITATION.cff</span></code> is the single source for the software version. Use <code class="docutils literal notranslate"><span class="pre">version:</span> <span class="pre">&quot;0.3.0-dev&quot;</span></code> during development and <code class="docutils literal notranslate"><span class="pre">version:</span> <span class="pre">&quot;0.3.0&quot;</span></code> for a release; CMake extracts <code class="docutils literal notranslate"><span class="pre">0.3.0</span></code> and automatically reconfigures when the citation file changes.</p>
 <p>With <code class="docutils literal notranslate"><span class="pre">BUILD_TESTING=ON</span></code> (the default), CMake builds a Boost.Test checker for each regression workload, the lifecycle and BMI dispatch test drivers, and the seven examples required by the standard regression suite: <code class="docutils literal notranslate"><span class="pre">00_hello</span></code>, <code class="docutils literal notranslate"><span class="pre">01_heat</span></code>, <code class="docutils literal notranslate"><span class="pre">03_dynamic_bmi</span></code>, <code class="docutils literal notranslate"><span class="pre">04_workflow</span></code>, <code class="docutils literal notranslate"><span class="pre">07_job_controller</span></code>, <code class="docutils literal notranslate"><span class="pre">09_bmi_operations</span></code>, and <code class="docutils literal notranslate"><span class="pre">10_model_coupling</span></code>. Their tests are registered even with <code class="docutils literal notranslate"><span class="pre">BUILD_EXAMPLES=OFF</span></code>. See <a class="reference internal" href="#build-options"><span class="std std-ref">Build options</span></a> for the components built in each configuration, and <a class="reference internal" href="#building-examples"><span class="std std-ref">Building examples</span></a> to select additional examples.</p>
 <p>Run the tests enabled in the current build with the following command:</p>
-<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>ctest<span class="w"> </span>--test-dir<span class="w"> </span>build<span class="w"> </span>--output-on-failure
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>ctest<span class="w"> </span>--test-dir<span class="w"> </span>build<span class="w"> </span>--no-tests<span class="o">=</span>error<span class="w"> </span>--output-on-failure
 </pre></div>
 </div>
 <p>A single test can be selected by name with the following command:</p>
-<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>ctest<span class="w"> </span>--test-dir<span class="w"> </span>build<span class="w"> </span>-R<span class="w"> </span>&lt;test_name&gt;<span class="w"> </span>--output-on-failure
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>ctest<span class="w"> </span>--test-dir<span class="w"> </span>build<span class="w"> </span>-R<span class="w"> </span>&lt;test_name&gt;<span class="w"> </span>--no-tests<span class="o">=</span>error<span class="w"> </span>--output-on-failure
 </pre></div>
 </div>
 </section>
@@ -84,9 +89,12 @@ cmake<span class="w"> </span>--build<span class="w"> </span>build
 <p>CI runs the simulation-unit lifecycle cases and the regression tests for the default examples when a pull request is opened, reopened, or updated, and on pushes to <code class="docutils literal notranslate"><span class="pre">main</span></code>. To run the same suite locally:</p>
 <div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>cmake<span class="w"> </span>-S<span class="w"> </span>.<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span>-DBUILD_TESTING<span class="o">=</span>ON<span class="w"> </span>-DBUILD_EXAMPLES<span class="o">=</span>OFF
 cmake<span class="w"> </span>--build<span class="w"> </span>build
-ctest<span class="w"> </span>--test-dir<span class="w"> </span>build<span class="w"> </span>-L<span class="w"> </span>regression<span class="w"> </span>--output-on-failure
+ctest<span class="w"> </span>--test-dir<span class="w"> </span>build<span class="w"> </span>-L<span class="w"> </span>regression<span class="w"> </span>--no-tests<span class="o">=</span>error<span class="w"> </span>--output-on-failure
 </pre></div>
 </div>
+<p>CI runs the full regression suite in parallel jobs for the regular Release build and a C++ build with AddressSanitizer, UndefinedBehaviorSanitizer, and coverage instrumentation. The compiler adds coverage counters to the framework sources under <code class="docutils literal notranslate"><span class="pre">src/</span></code> and the public MIAOW headers. After the instrumented tests pass, the job publishes HTML and Cobertura XML reports as the <code class="docutils literal notranslate"><span class="pre">cpp-coverage</span></code> artifact.</p>
+<p>On GitHub, click <strong>Actions</strong>, select the <strong>CI</strong> workflow, and open the run for your pull request or commit. On the <strong>Summary</strong> page, look for <strong>Overall coverage</strong> and, on pull requests, <strong>Diff Coverage</strong>. For line-by-line details, click <strong>cpp-coverage</strong> under <strong>Artifacts</strong>, extract the ZIP file, and open <code class="docutils literal notranslate"><span class="pre">index.html</span></code> in your browser.</p>
+<p>The instrumented job collects separate AddressSanitizer and LeakSanitizer reports from test processes and subprocess workers. An AddressSanitizer error or leak report fails the job even if CTest passes. When the job fails, any reports are available in the <code class="docutils literal notranslate"><span class="pre">sanitizer-reports</span></code> artifact.</p>
 <p>CTest runs Boost.Test checkers using the example and driver job builders and workflow controllers. Numerical assertions inspect <code class="docutils literal notranslate"><span class="pre">JobRecord</span></code>; report assertions inspect <code class="docutils literal notranslate"><span class="pre">job_&lt;job_id&gt;.json</span></code>. JSON cases in <code class="docutils literal notranslate"><span class="pre">tests/cases</span></code> define inputs, expected failures, and runtime options. The workflow checker observes controller finalization and returned output, then applies the shared job-record checks to child jobs captured from completion callbacks.</p>
 <p>Tests cover BMI execution, unit removal and replacement, and callback delivery. Lifecycle coverage includes both callback policies and execution with one or two workers.</p>
 <section id="default-example-success-tests">
@@ -344,11 +352,23 @@ ctest<span class="w"> </span>--test-dir<span class="w"> </span>build<span class=
 </td>
 <td><p>Both controllers finalize, the parent receives one child <code class="docutils literal notranslate"><span class="pre">WorkflowRecord</span></code>, and the child and root records contain their respective controllers’ final output. Both controllers use the default null output.</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/examples/04_workflow/CMakeLists.txt">miaow_workflow_nested_failure</a></p></td>
+<td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/workflow_record_checks.cpp">workflow_record_checks.cpp</a></p>
+<p>Runs a child workflow that throws while a sibling job is active.</p>
+</td>
+<td><p>The sibling job finishes and saves its record before the parent handle reports the child’s error.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/examples/04_workflow/CMakeLists.txt">miaow_workflow_output_retention</a></p></td>
+<td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/workflow_record_checks.cpp">workflow_record_checks.cpp</a></p>
+<p>Runs the same job-producing workflow in two successive <code class="docutils literal notranslate"><span class="pre">Runtime</span></code> instances using one output root.</p>
+</td>
+<td><p>The second runtime writes to <code class="docutils literal notranslate"><span class="pre">run_1</span></code>. The first run’s record in <code class="docutils literal notranslate"><span class="pre">run_0</span></code> remains unchanged.</p></td>
+</tr>
 </tbody>
 </table>
 <p>To build and run these cases and the default workflow test:</p>
 <div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>cmake<span class="w"> </span>--build<span class="w"> </span>build<span class="w"> </span>--target<span class="w"> </span>miaow_workflow_checks
-ctest<span class="w"> </span>--test-dir<span class="w"> </span>build<span class="w"> </span>-R<span class="w"> </span><span class="s1">'^miaow_(example_04_workflow|workflow_.*)$'</span><span class="w"> </span>--output-on-failure
+ctest<span class="w"> </span>--test-dir<span class="w"> </span>build<span class="w"> </span>-R<span class="w"> </span><span class="s1">'^miaow_(example_04_workflow|workflow_.*)$'</span><span class="w"> </span>--no-tests<span class="o">=</span>error<span class="w"> </span>--output-on-failure
 </pre></div>
 </div>
 </section>
@@ -375,61 +395,67 @@ ctest<span class="w"> </span>--test-dir<span class="w"> </span>build<span class=
 </td>
 <td><p>Five execution paths each reject an unknown operation and then complete a valid run after 40 updates</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/bmi_static_lifecycle.json">miaow_bmi_static_lifecycle</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/bmi_cached_sequence.json">miaow_bmi_cached_sequence</a></p></td>
+<td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/bmi_task_dispatch.hpp">bmi_task_dispatch.hpp</a></p>
+<p>Caches and executes a sequence that writes a known temperature field from an input slice and reads selected indices from the C++ heat model.</p>
+</td>
+<td><p>The returned values match the written field in the supplied index order.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/bmi_static_lifecycle.json">miaow_bmi_static_lifecycle</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/bmi_task_dispatch.hpp">bmi_task_dispatch.hpp</a></p>
 <p>Rejects invalid lifecycle operations on one static heat model, then finalizes and reinitializes it.</p>
 </td>
 <td><p>Updates outside an initialized session, duplicate initialization, and a complete run during a session fail; the active clock is preserved, and a fresh session starts at zero</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/bmi_dynamic_cpp_lifecycle.json">miaow_bmi_dynamic_cpp_lifecycle</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/bmi_dynamic_cpp_lifecycle.json">miaow_bmi_dynamic_cpp_lifecycle</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/bmi_task_dispatch.hpp">bmi_task_dispatch.hpp</a></p>
 <p>Runs the lifecycle sequence with an in-process C++ plugin.</p>
 </td>
 <td><p>The same lifecycle guards hold; rejected operations preserve time 0.25 seconds, and reinitialization starts at zero</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/bmi_dynamic_fortran_lifecycle.json">miaow_bmi_dynamic_fortran_lifecycle</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/bmi_dynamic_fortran_lifecycle.json">miaow_bmi_dynamic_fortran_lifecycle</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/bmi_task_dispatch.hpp">bmi_task_dispatch.hpp</a></p>
 <p>Runs the lifecycle sequence with an in-process Fortran plugin.</p>
 </td>
 <td><p>The same lifecycle guards hold; rejected operations preserve time 0.25 seconds, and reinitialization starts at zero</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/bmi_subprocess_cpp_lifecycle.json">miaow_bmi_subprocess_cpp_lifecycle</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/bmi_subprocess_cpp_lifecycle.json">miaow_bmi_subprocess_cpp_lifecycle</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/bmi_task_dispatch.hpp">bmi_task_dispatch.hpp</a></p>
 <p>Runs the lifecycle sequence with a C++ plugin in a persistent subprocess.</p>
 </td>
 <td><p>Model time persists between tasks; rejected operations preserve time 0.25 seconds, and reinitialization starts at zero</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/bmi_subprocess_fortran_lifecycle.json">miaow_bmi_subprocess_fortran_lifecycle</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/bmi_subprocess_fortran_lifecycle.json">miaow_bmi_subprocess_fortran_lifecycle</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/bmi_task_dispatch.hpp">bmi_task_dispatch.hpp</a></p>
 <p>Runs the lifecycle sequence with a Fortran plugin in a persistent subprocess.</p>
 </td>
 <td><p>Model time persists between tasks; rejected operations preserve time 0.25 seconds, and reinitialization starts at zero</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/bmi_initialize_failure.json">miaow_bmi_initialize_failure</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/bmi_initialize_failure.json">miaow_bmi_initialize_failure</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/bmi_task_dispatch.hpp">bmi_task_dispatch.hpp</a></p>
 <p>Makes the first instance of a controllable static heat model throw from <code class="docutils literal notranslate"><span class="pre">Initialize()</span></code>.</p>
 </td>
 <td><p>The failed initialization destroys the exception before releasing the model, without finalization. Updates, queries, and finalization report no initialized model; a fresh session works and is finalized and destroyed once.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/bmi_update_failure.json">miaow_bmi_update_failure</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/bmi_update_failure.json">miaow_bmi_update_failure</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/bmi_task_dispatch.hpp">bmi_task_dispatch.hpp</a></p>
 <p>Makes the first instance of a controllable static heat model throw from <code class="docutils literal notranslate"><span class="pre">Update()</span></code>.</p>
 </td>
 <td><p>Updates and queries remain blocked until finalization, a fresh session works, and each model is finalized and destroyed once. The existing job record checker verifies the task results and per-model counts collected after unit shutdown.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/bmi_get_current_time_failure.json">miaow_bmi_get_current_time_failure</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/bmi_get_current_time_failure.json">miaow_bmi_get_current_time_failure</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/bmi_task_dispatch.hpp">bmi_task_dispatch.hpp</a></p>
 <p>Makes the first instance of the same test model throw from <code class="docutils literal notranslate"><span class="pre">GetCurrentTime()</span></code>.</p>
 </td>
 <td><p>Both updates and time queries remain blocked until finalization, with no additional model calls. A fresh model updates and reports time 0.25 seconds, and both instances are finalized and destroyed once.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/bmi_finalize_failure.json">miaow_bmi_finalize_failure</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/bmi_finalize_failure.json">miaow_bmi_finalize_failure</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/bmi_task_dispatch.hpp">bmi_task_dispatch.hpp</a></p>
 <p>Makes the first instance of the same test model throw from <code class="docutils literal notranslate"><span class="pre">Finalize()</span></code>.</p>
 </td>
 <td><p>The failed finalization destroys the exception before releasing the model; subsequent operations report no initialized model. Reinitialization succeeds, the failed instance is never finalized again, and unit shutdown finalizes only the second instance.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/dynamic_repeated_run_concurrent.json">miaow_bmi_repeated_run_concurrent</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/dynamic_repeated_run_concurrent.json">miaow_bmi_repeated_run_concurrent</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/bmi_task_dispatch.hpp">bmi_task_dispatch.hpp</a></p>
 <p>Submits two successive runs per unit across five BMI execution paths.</p>
 </td>
@@ -495,6 +521,18 @@ ctest<span class="w"> </span>--test-dir<span class="w"> </span>build<span class=
 <p>Injects executor-construction failure, replaces the unit, and continues work.</p>
 </td>
 <td><p>With two worker slots, the first batch callback reports two failed tasks, one successful task, and one unit failure; the second reports three successful tasks and no unit failures.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/unit_release_after.json">miaow_simulation_unit_release_after</a></p></td>
+<td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/simulation_unit_lifecycle.hpp">simulation_unit_lifecycle.hpp</a></p>
+<p>Sends one task’s output to two consumers and schedules its release with <code class="docutils literal notranslate"><span class="pre">release_after()</span></code>.</p>
+</td>
+<td><p>Both consumers receive the original value, and the last consumer’s completion callback can still read it. The final record retains the producer’s success status with its output cleared.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/subprocess_launch_failure.json">miaow_subprocess_launch_failure</a></p></td>
+<td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/simulation_unit_lifecycle.hpp">simulation_unit_lifecycle.hpp</a></p>
+<p>Submits a task to a missing worker executable, followed by work on an independent unit, with one worker slot.</p>
+</td>
+<td><p>The first task records a launch failure. The independent task gets the worker slot and succeeds.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/subprocess_shutdown_within_grace.json">miaow_subprocess_shutdown_within_grace</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/simulation_unit_lifecycle.hpp">simulation_unit_lifecycle.hpp</a> and <a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/subprocess_shutdown_worker.cpp">subprocess_shutdown_worker.cpp</a></p>
