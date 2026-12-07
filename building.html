@@ -95,7 +95,7 @@ ctest<span class="w"> </span>--test-dir<span class="w"> </span>build<span class=
 <p>CI runs the full regression suite in parallel jobs for the regular Release build and a C++ build with AddressSanitizer, UndefinedBehaviorSanitizer, and coverage instrumentation. The compiler adds coverage counters to the framework sources under <code class="docutils literal notranslate"><span class="pre">src/</span></code> and the public MIAOW headers. After the instrumented tests pass, the job publishes HTML and Cobertura XML reports as the <code class="docutils literal notranslate"><span class="pre">cpp-coverage</span></code> artifact.</p>
 <p>On GitHub, click <strong>Actions</strong>, select the <strong>CI</strong> workflow, and open the run for your pull request or commit. On the <strong>Summary</strong> page, look for <strong>Overall coverage</strong> and, on pull requests, <strong>Diff Coverage</strong>. For line-by-line details, click <strong>cpp-coverage</strong> under <strong>Artifacts</strong>, extract the ZIP file, and open <code class="docutils literal notranslate"><span class="pre">index.html</span></code> in your browser.</p>
 <p>The instrumented job collects separate AddressSanitizer and LeakSanitizer reports from test processes and subprocess workers. An AddressSanitizer error or leak report fails the job even if CTest passes. When the job fails, any reports are available in the <code class="docutils literal notranslate"><span class="pre">sanitizer-reports</span></code> artifact.</p>
-<p>CTest runs Boost.Test checkers using the example and driver job builders and workflow controllers. Numerical assertions inspect <code class="docutils literal notranslate"><span class="pre">JobRecord</span></code>; report assertions inspect <code class="docutils literal notranslate"><span class="pre">job_&lt;job_id&gt;.json</span></code>. JSON cases in <code class="docutils literal notranslate"><span class="pre">tests/cases</span></code> define inputs, expected failures, and runtime options. The workflow checker observes controller finalization and returned output, then applies the shared job-record checks to child jobs captured from completion callbacks.</p>
+<p>CTest runs Boost.Test checkers using the example and driver job builders and workflow controllers. Numerical assertions inspect values returned by the controller in <code class="docutils literal notranslate"><span class="pre">JobRecord::output_</span></code> or values captured by <code class="docutils literal notranslate"><span class="pre">TaskOutputObserver</span></code> from <code class="docutils literal notranslate"><span class="pre">job.output(task_id)</span></code> during finalization. Report assertions inspect <code class="docutils literal notranslate"><span class="pre">job_&lt;job_id&gt;.json</span></code>. JSON cases in <code class="docutils literal notranslate"><span class="pre">tests/cases</span></code> define inputs, expected failures, and runtime options. The workflow checker observes controller finalization and returned output, then applies the shared job-record checks to child jobs captured from completion callbacks.</p>
 <p>Tests cover BMI execution, unit removal and replacement, and callback delivery. Lifecycle coverage includes both callback policies and execution with one or two workers.</p>
 <section id="default-example-success-tests">
 <h3>Default example success tests<a class="headerlink" href="#default-example-success-tests" title="Link to this heading">¶</a></h3>
@@ -466,7 +466,7 @@ ctest<span class="w"> </span>--test-dir<span class="w"> </span>build<span class=
 </section>
 <section id="simulation-unit-lifecycle-driver">
 <h4>Simulation unit lifecycle driver<a class="headerlink" href="#simulation-unit-lifecycle-driver" title="Link to this heading">¶</a></h4>
-<p>These cases use <code class="docutils literal notranslate"><span class="pre">tests/simulation_unit_lifecycle.hpp</span></code>.</p>
+<p>These cases use <code class="docutils literal notranslate"><span class="pre">tests/simulation_unit_lifecycle.hpp</span></code>. In the four removal cases, a second unit queues a sum that adds 10 to the target unit’s final counter value of 2. The controller requests removal twice, then tries to add another increment to the target and the same sum to the second unit. The job rejects both submissions. The second unit keeps its ID and counter state.</p>
 <table class="regression-tests docutils align-default">
 <colgroup>
 <col style="width: 34.0%" />
@@ -482,65 +482,83 @@ ctest<span class="w"> </span>--test-dir<span class="w"> </span>build<span class=
 <tbody>
 <tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/unit_removal_with_queued_work.json">miaow_simulation_unit_removal_with_queued_work</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/simulation_unit_lifecycle.hpp">simulation_unit_lifecycle.hpp</a></p>
-<p>Queues work, removes the target unit, and continues work on another unit.</p>
+<p>Runs the removal case with one worker slot and asynchronous callbacks.</p>
 </td>
-<td><p>With one worker slot and asynchronous callbacks, accepted target work drains, new work is rejected, repeated removal is harmless, every task is reported once, and the other unit retains its ID and state.</p></td>
+<td><p>The accepted sum returns 12. Each task is reported once with no unit failures.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/unit_removal_with_queued_work_concurrent.json">miaow_simulation_unit_removal_with_queued_work_concurrent</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/simulation_unit_lifecycle.hpp">simulation_unit_lifecycle.hpp</a></p>
-<p>Queues work, removes the target unit, and continues work on another unit.</p>
+<p>Runs the removal case with two worker slots and asynchronous callbacks.</p>
 </td>
-<td><p>With two worker slots and asynchronous callbacks, accepted target work drains, new work is rejected, repeated removal is harmless, every task is reported once, and the other unit retains its ID and state.</p></td>
+<td><p>The accepted sum returns 12. Each task is reported once with no unit failures.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/unit_removal_with_queued_work_batch_synchronous.json">miaow_simulation_unit_removal_with_queued_work_batch_synchronous</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/simulation_unit_lifecycle.hpp">simulation_unit_lifecycle.hpp</a></p>
-<p>Queues work, removes the target unit, and continues work on another unit.</p>
+<p>Runs the removal case with one worker slot and batch-synchronous callbacks.</p>
 </td>
-<td><p>With one worker slot and batch-synchronous callbacks, one callback reports all four tasks with no unit failures; accepted work drains, new work is rejected, and the other unit retains its ID and state.</p></td>
+<td><p>The accepted sum returns 12. One callback reports all five tasks with no unit failures.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/unit_replacement_after_failure.json">miaow_simulation_unit_replacement_after_failure</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/unit_removal_with_queued_work_batch_synchronous_concurrent.json">miaow_simulation_unit_removal_with_queued_work_batch_synchronous_concurrent</a></p></td>
+<td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/simulation_unit_lifecycle.hpp">simulation_unit_lifecycle.hpp</a></p>
+<p>Runs the removal case with two worker slots and batch-synchronous callbacks.</p>
+</td>
+<td><p>The accepted sum returns 12. One callback reports all five tasks with no unit failures.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/unit_replacement_after_failure.json">miaow_simulation_unit_replacement_after_failure</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/simulation_unit_lifecycle.hpp">simulation_unit_lifecycle.hpp</a></p>
 <p>Injects executor-construction failure, replaces the unit, and continues work.</p>
 </td>
 <td><p>With one worker slot and asynchronous callbacks, dispatched and queued target tasks fail once with one unit-failure report; the replacement reuses the label with a new ID and fresh state, while the other unit retains its ID and state.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/unit_replacement_after_failure_concurrent.json">miaow_simulation_unit_replacement_after_failure_concurrent</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/unit_replacement_after_failure_concurrent.json">miaow_simulation_unit_replacement_after_failure_concurrent</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/simulation_unit_lifecycle.hpp">simulation_unit_lifecycle.hpp</a></p>
 <p>Injects executor-construction failure, replaces the unit, and continues work.</p>
 </td>
 <td><p>With two worker slots and asynchronous callbacks, dispatched and queued target tasks fail once with one unit-failure report; the replacement reuses the label with a new ID and fresh state, while the other unit retains its ID and state.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/unit_replacement_after_failure_batch_synchronous.json">miaow_simulation_unit_replacement_after_failure_batch_synchronous</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/unit_replacement_after_failure_batch_synchronous.json">miaow_simulation_unit_replacement_after_failure_batch_synchronous</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/simulation_unit_lifecycle.hpp">simulation_unit_lifecycle.hpp</a></p>
 <p>Injects executor-construction failure, replaces the unit, and continues work.</p>
 </td>
 <td><p>With one worker slot, the first batch callback reports two failed tasks, one successful task, and one unit failure; the second reports three successful tasks and no unit failures.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/unit_replacement_after_failure_batch_synchronous_concurrent.json">miaow_simulation_unit_replacement_after_failure_batch_synchronous_concurrent</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/unit_replacement_after_failure_batch_synchronous_concurrent.json">miaow_simulation_unit_replacement_after_failure_batch_synchronous_concurrent</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/simulation_unit_lifecycle.hpp">simulation_unit_lifecycle.hpp</a></p>
 <p>Injects executor-construction failure, replaces the unit, and continues work.</p>
 </td>
 <td><p>With two worker slots, the first batch callback reports two failed tasks, one successful task, and one unit failure; the second reports three successful tasks and no unit failures.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/unit_release_after.json">miaow_simulation_unit_release_after</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/unit_release_after.json">miaow_simulation_unit_release_after</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/simulation_unit_lifecycle.hpp">simulation_unit_lifecycle.hpp</a></p>
 <p>Sends one task’s output to two consumers and schedules its release with <code class="docutils literal notranslate"><span class="pre">release_after()</span></code>.</p>
 </td>
-<td><p>Both consumers receive the original value, and the last consumer’s completion callback can still read it. The final record retains the producer’s success status with its output cleared.</p></td>
+<td><p>Both consumers receive the original value. The controller reads it in the last consumer’s completion callback and returns it in <code class="docutils literal notranslate"><span class="pre">JobRecord::output_</span></code>. At finalization, <code class="docutils literal notranslate"><span class="pre">job.output(producer)</span></code> is null and the producer’s <code class="docutils literal notranslate"><span class="pre">TaskRecord</span></code> retains its success status.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/subprocess_launch_failure.json">miaow_subprocess_launch_failure</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/unit_release_after_first_consumer.json">miaow_simulation_unit_release_after_first_consumer</a></p></td>
+<td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/simulation_unit_lifecycle.hpp">simulation_unit_lifecycle.hpp</a></p>
+<p>Queues two consumers of the same output with one worker slot and asynchronous callbacks. The second depends on the first. The job schedules release with <code class="docutils literal notranslate"><span class="pre">release_after(producer,</span> <span class="pre">first)</span></code>.</p>
+</td>
+<td><p>The first consumer returns 1. The second fails before dispatch with a dependency error reporting that the output was released. At finalization, <code class="docutils literal notranslate"><span class="pre">job.output(producer)</span></code> is null.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/unit_executor_reports_receiver_down.json">miaow_simulation_unit_executor_reports_receiver_down</a></p></td>
+<td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/simulation_unit_lifecycle.hpp">simulation_unit_lifecycle.hpp</a></p>
+<p>Queues two independent tasks on one simulation unit with one worker slot. The executor returns <code class="docutils literal notranslate"><span class="pre">caf::sec::request_receiver_down</span></code> for the first task.</p>
+</td>
+<td><p>The first task fails. The same unit executes the queued increment successfully.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/subprocess_launch_failure.json">miaow_subprocess_launch_failure</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/simulation_unit_lifecycle.hpp">simulation_unit_lifecycle.hpp</a></p>
 <p>Submits a task to a missing worker executable, followed by work on an independent unit, with one worker slot.</p>
 </td>
 <td><p>The first task records a launch failure. The independent task gets the worker slot and succeeds.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/subprocess_shutdown_within_grace.json">miaow_subprocess_shutdown_within_grace</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/subprocess_shutdown_within_grace.json">miaow_subprocess_shutdown_within_grace</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/simulation_unit_lifecycle.hpp">simulation_unit_lifecycle.hpp</a> and <a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/subprocess_shutdown_worker.cpp">subprocess_shutdown_worker.cpp</a></p>
 <p>Times out a child task that subsequently returns and completes destructor cleanup within the shutdown grace period.</p>
 </td>
 <td><p>The child exits normally and writes its cleanup marker. The active and queued tasks fail once with one unit-failure report, the queued task never dispatches, new work on the failed unit is rejected, and the worker slot becomes available only after the child is reaped.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/subprocess_shutdown_grace_expired.json">miaow_subprocess_shutdown_grace_expired</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/cases/subprocess_shutdown_grace_expired.json">miaow_subprocess_shutdown_grace_expired</a></p></td>
 <td><p><a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/simulation_unit_lifecycle.hpp">simulation_unit_lifecycle.hpp</a> and <a class="reference external" href="https://github.com/uofs-simlab/miaow-framework/blob/main/tests/subprocess_shutdown_worker.cpp">subprocess_shutdown_worker.cpp</a></p>
 <p>Times out a child task whose destructor cleanup exceeds the configured grace period.</p>
 </td>
