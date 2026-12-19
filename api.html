@@ -116,7 +116,7 @@
 <dl class="cpp function">
 <dt class="sig sig-object cpp" id="_CPPv4N5miaow9output_ofE6TaskId">
 <span id="_CPPv3N5miaow9output_ofE6TaskId"></span><span id="_CPPv2N5miaow9output_ofE6TaskId"></span><span id="miaow::output_of__TaskId"></span><span class="target" id="miaow_8hpp_1a36059840641fdc884312448891fd492d"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4N5miaow19TaskOutputReferenceE" title="miaow::TaskOutputReference"><span class="n"><span class="pre">TaskOutputReference</span></span></a><span class="w"> </span><span class="sig-prename descclassname"><span class="n"><span class="pre">miaow</span></span><span class="p"><span class="pre">::</span></span></span><span class="sig-name descname"><span class="n"><span class="pre">output_of</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#_CPPv4N5miaow6TaskIdE" title="miaow::TaskId"><span class="n"><span class="pre">TaskId</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">producer</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N5miaow9output_ofE6TaskId" title="Link to this definition">¶</a><br /></dt>
-<dd><p>Reference an output whose producer must also be explicitly listed as a dependency. </p>
+<dd><p>Reference an output and make its producer a prerequisite when the task is added. </p>
 </dd></dl>
 
 <dl class="cpp class">
@@ -163,7 +163,7 @@
 <dl class="cpp function">
 <dt class="sig sig-object cpp" id="_CPPv4N5miaow3Job8add_taskE4Task">
 <span id="_CPPv3N5miaow3Job8add_taskE4Task"></span><span id="_CPPv2N5miaow3Job8add_taskE4Task"></span><span id="miaow::Job::add_task__Task"></span><span class="target" id="classmiaow_1_1Job_1a877b042a37411bf590a01f3e12ac3f74"></span><a class="reference internal" href="#_CPPv4N5miaow6TaskIdE" title="miaow::TaskId"><span class="n"><span class="pre">TaskId</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">add_task</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#_CPPv4N5miaow4TaskE" title="miaow::Task"><span class="n"><span class="pre">Task</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">task</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N5miaow3Job8add_taskE4Task" title="Link to this definition">¶</a><br /></dt>
-<dd><p>Append a task before submission or during a controller hook Prerequisites must already be added to this job but need not have finished. Dispatch waits until all prerequisites succeed. Ready tasks may overtake blocked tasks on the same unit; ordering requires explicit dependencies. Each unit executes at most one task at a time. </p>
+<dd><p>Append a task before submission or during a controller hook Prerequisites must already be added to this job but need not have finished. Each output reference adds its producer as a prerequisite. Dispatch waits until all prerequisites succeed. Ready tasks may overtake blocked tasks on the same unit; ordering requires dependencies. Each unit executes at most one task at a time. </p>
 <dl class="field-list simple">
 <dt class="field-odd">Throws<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">std</span><span class="p">::</span><span class="n">invalid_argument</span></span></span> – if a dependency is not an earlier task in this job. </p>
