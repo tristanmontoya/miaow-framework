@@ -38,7 +38,7 @@
 <h1>Building, testing, and installation<a class="headerlink" href="#building-testing-and-installation" title="Link to this heading">¶</a></h1>
 <section id="prerequisites">
 <h2>Prerequisites<a class="headerlink" href="#prerequisites" title="Link to this heading">¶</a></h2>
-<p>MIAOW requires <a class="reference external" href="https://cmake.org/">CMake</a> 3.30 or newer, a C++20 compiler, and a Fortran compiler. The CAF, JSON, and Boost provider options specify where CMake obtains these dependencies: from packages already installed on the system, by fetching and building them from source, or by trying the system first and fetching them if necessary. Boost is needed only when building the job record checker. See <a class="reference internal" href="#build-options"><span class="std std-ref">Build options</span></a> for a description of the available provider settings.</p>
+<p>MIAOW requires <a class="reference external" href="https://cmake.org/">CMake</a> 3.28 or newer, a C++20 compiler, and a Fortran compiler. The CAF, JSON, and Boost provider options specify where CMake obtains these dependencies: from packages already installed on the system, by fetching and building them from source, or by trying the system first and fetching them if necessary. Boost is needed only when building the job record checker. See <a class="reference internal" href="#build-options"><span class="std std-ref">Build options</span></a> for a description of the available provider settings.</p>
 <p>On Ubuntu, the required compiler and build tools can be installed with the following command:</p>
 <div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>sudo<span class="w"> </span>apt-get<span class="w"> </span>install<span class="w"> </span>build-essential<span class="w"> </span>cmake<span class="w"> </span>gfortran
 </pre></div>
@@ -586,7 +586,7 @@ cmake<span class="w"> </span>--install<span class="w"> </span>build
 <section id="using-the-installed-package">
 <h3>Using the installed package<a class="headerlink" href="#using-the-installed-package" title="Link to this heading">¶</a></h3>
 <p>In another project, define the executable or library that uses MIAOW and link it to the installed <code class="docutils literal notranslate"><span class="pre">miaow::miaow</span></code> target. For example, a minimal downstream <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code> is:</p>
-<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nb">cmake_minimum_required</span><span class="p">(</span><span class="s">VERSION</span><span class="w"> </span><span class="s">3.30</span><span class="p">)</span>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nb">cmake_minimum_required</span><span class="p">(</span><span class="s">VERSION</span><span class="w"> </span><span class="s">3.28...3.30</span><span class="p">)</span>
 
 <span class="nb">project</span><span class="p">(</span><span class="s">my_program</span><span class="w"> </span><span class="s">LANGUAGES</span><span class="w"> </span><span class="s">CXX</span><span class="p">)</span>
 
@@ -664,7 +664,7 @@ cmake<span class="w"> </span>--build<span class="w"> </span>build
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-DMIAOW_BOOST_PROVIDER</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code></p></td>
-<td><p>Boost.Test provider: <code class="docutils literal notranslate"><span class="pre">system</span></code>, <code class="docutils literal notranslate"><span class="pre">fetch</span></code>, or <code class="docutils literal notranslate"><span class="pre">auto</span></code>; used only for the job record checker</p></td>
+<td><p>Use <code class="docutils literal notranslate"><span class="pre">system</span></code> for a Boost CMake package, <code class="docutils literal notranslate"><span class="pre">fetch</span></code> to build Boost.Test from source, or <code class="docutils literal notranslate"><span class="pre">auto</span></code> to try the package first and fetch it if unavailable.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-DMIAOW_BOOST_VERSION</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">1.86.0</span></code></p></td>
